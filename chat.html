@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mocap - Live Chat</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Kanit', system-ui, sans-serif; }
+    .chat-footer { gap: 12px; flex-wrap: wrap; }
+    .chat-input-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 600px; max-width: 800px; }
+    #userInput { flex: 1 1 auto; border-radius: 12px; border: 1px solid #ccc; padding: 14px; font-size: 1rem; }
+    .btn-send { background-color: #39FF14; color: #000; font-weight: 700; padding: 14px 18px; border-radius: 12px; }
+    .badge { display: inline-block; background: #e6f4ff; color: #095aba; border-radius: 999px; padding: 2px 10px; margin-left: 6px; font-size: 0.85rem; vertical-align: middle; }
+    .message { margin: 6px 0; }
+    .sender { font-weight: 700; margin-right: 6px; }
+    .live-card { border: 1px solid #e6e6e6; border-radius: 14px; padding: 14px; margin: 12px 0; box-shadow: 0 4px 16px rgba(0,0,0,.04); background: #fff; }
+    .live-title { font-size: 0.95rem; opacity: .7; margin-bottom: 6px; }
+    .live-label { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+    .live-meta { opacity: .8; margin-top: 4px; }
+    .chips { margin-top: 8px; }
+    .chip { display: inline-block; border: 1px solid #ddd; border-radius: 999px; padding: 4px 10px; margin: 4px 6px 0 0; font-size: .9rem; }
+    .muted { opacity: .6; }
+    .ok-dot, .no-dot { display:inline-block; width:8px; height:8px; border-radius:999px; margin-right:6px; }
+    .ok-dot{ background:#2ecc71; } .no-dot{ background:#ccc; }
+  </style>
+</head>
+<body>
+  <div class="container chat-page">
+    <header class="chat-header">
+      <h3>Live Chat</h3>
+    </header>
+
+    <!-- พาเนลผลทำนายล่าสุด (อัปเดตอัตโนมัติจาก /latest) -->
+    <section class="live-card" aria-live="polite" aria-relevant="all">
+      <div class="live-title"><span id="liveStatusDot" class="no-dot"></span><span id="liveTitle">ผลทำนายล่าสุด</span></div>
+      <div id="liveLabel" class="live-label">—</div>
+      <div id="liveMeta" class="live-meta muted">index: —, confidence: —</div>
+      <div id="liveChips" class="chips"></div>
+    </section>
+
+    <div class="chat-window" id="chatWindow" aria-live="polite" aria-relevant="additions">
+      <div class="chat-date" id="chatDate"></div>
+    </div>
+
+    <footer class="chat-footer">
+      <button class="btn btn-icon" id="btnPause" title="Pause">⏸</button>
+      <div class="chat-input-wrap">
+        <input id="userInput" type="text" placeholder="พิมพ์ข้อความ แล้วกด Enter หรือกด 'ส่ง'…" autocomplete="off" />
+        <button class="btn btn-send" id="btnSend">ส่ง</button>
+      </div>
+      
+      <button class="btn btn-icon btn-close" id="btnClose" title="Close">❌</button>
+    </footer>
+  </div>
+
+  <script>
+    // ---------- Utils ----------
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                        .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+    }
+    function appendMessage(sender, text, extraHtml) {
+      const el = document.createElement("div");
+      el.className = "message";
+      el.innerHTML = `<span class="sender">${escapeHtml(sender)}:</span> ${escapeHtml(text)}${extraHtml || ""}`;
+      chatWindow.appendChild(el);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+    function setToday() {
+      const d = new Date();
+      const thai = d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+      document.getElementById("chatDate").textContent = thai;
+    }
+
+    // ---------- DOM ----------
+    const chatWindow = document.getElementById("chatWindow");
+    const input = document.getElementById("userInput");
+    const btnSend = document.getElementById("btnSend");
+    const btnClose = document.getElementById("btnClose");
+    const btnPause = document.getElementById("btnPause");
+
+    const liveStatusDot = document.getElementById("liveStatusDot");
+    const liveTitle = document.getElementById("liveTitle");
+    const liveLabel = document.getElementById("liveLabel");
+    const liveMeta = document.getElementById("liveMeta");
+    const liveChips = document.getElementById("liveChips");
+
+    setToday();
+
+    // ---------- Pause/Close ----------
+    let paused = false;
+    btnPause.addEventListener("click", () => {
+      paused = !paused;
+      btnPause.textContent = paused ? "▶" : "⏸";
+      btnPause.title = paused ? "Resume" : "Pause";
+    });
+    btnClose.addEventListener("click", () => { window.location.href = "setup.html"; });
+
+    // ---------- Chat (POST /chat) ----------
+    async function sendMessage() {
+      if (paused) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendMessage("ฉัน", text);
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          appendMessage("ระบบ", "เกิดข้อผิดพลาดจากเซิร์ฟเวอร์", ` <span class="badge">HTTP ${res.status}</span>`);
+          console.error("Chat error:", errText);
+          if (res.status === 500) {
+            const hint = document.createElement("div");
+            hint.className = "message";
+            hint.innerHTML = `ดูสาเหตุได้ที่ <a href="/why_failed" target="_blank" rel="noopener">/why_failed</a>`;
+            chatWindow.appendChild(hint);
+          }
+          return;
+        }
+
+        const data = await res.json();
+        const badge = data.pred_label ? ` <span class="badge">${escapeHtml(data.pred_label)}</span>` : "";
+        appendMessage("ระบบ", data.reply || "—", badge);
+
+      } catch (e) {
+        console.error(e);
+        appendMessage("ระบบ", "เชื่อมต่อไม่ได้ ลองตรวจสอบว่า backend ทำงานอยู่หรือไม่");
+      }
+    }
+
+    btnSend.addEventListener("click", sendMessage);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendMessage(); }
+    });
+
+    // ---------- Realtime latest (/latest) ----------
+    // จดจำผลล่าสุดด้วย timestamp (มาจาก main.py) เพื่อกันซ้ำ และเด้งเข้าแชทอัตโนมัติ
+    let lastSeenTs = null;
+
+    async function refreshLatest() {
+      try {
+        const r = await fetch("/latest", { cache: "no-store" });
+        const j = await r.json().catch(() => ({}));
+
+        // no data
+        if (!j || j.status !== "ok" || !j.data) {
+          liveStatusDot.className = "no-dot";
+          liveTitle.textContent = "ผลทำนายล่าสุด (ยังไม่มีข้อมูล)";
+          liveLabel.textContent = "—";
+          liveMeta.textContent = "index: —, confidence: —";
+          liveChips.innerHTML = "";
+          return;
+        }
+
+        const d = j.data;
+        const label = d.pred_label ?? "—";
+        const idx = (typeof d.pred_index === "number") ? d.pred_index : -1;
+        const probs = Array.isArray(d.probs) ? d.probs : [];
+        const classes = Array.isArray(d.classes) ? d.classes : [];
+        const ts = d.ts || "";
+
+        let conf = 0;
+        if (idx >= 0 && idx < probs.length) conf = Number(probs[idx]) || 0;
+
+        // update live panel
+        liveStatusDot.className = "ok-dot";
+        liveTitle.textContent = "ผลทำนายล่าสุด";
+        liveLabel.textContent = label;
+        liveMeta.textContent = `index: ${idx >= 0 ? idx : "—"}, confidence: ${conf ? conf.toFixed(3) : "—"}`;
+
+        liveChips.innerHTML = "";
+        const pairs = classes.map((c, i) => ({ i, c, p: Number(probs[i]) || 0 }))
+                             .sort((a,b)=>b.p-a.p)
+                             .slice(0, Math.min(5, classes.length));
+        pairs.forEach(({i, c, p}) => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = `${i}: ${c} (${p.toFixed(3)})`;
+          liveChips.appendChild(chip);
+        });
+
+        // ถ้าเป็นผลใหม่ → แปะเป็นข้อความในแชท
+        if (ts && ts !== lastSeenTs) {
+          lastSeenTs = ts;
+          const badge = label ? ` <span class="badge">${escapeHtml(label)}</span>` : "";
+          appendMessage("โมเดล", `ทำนาย: ${label}`, badge);
+        }
+
+      } catch (e) {
+        liveStatusDot.className = "no-dot";
+        liveTitle.textContent = "ผลทำนายล่าสุด (เชื่อมต่อไม่ได้)";
+      }
+    }
+
+    setInterval(refreshLatest, 500);
+    refreshLatest();
+  </script>
+</body>
+</html>
