@@ -1,0 +1,272 @@
+body {
+    margin: 0;
+    font-family: 'Kanit', sans-serif;
+    background-color: #00A9FF;
+    color: white;
+}
+
+.container {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.btn {
+    border: none;
+    border-radius: 12px;
+    padding: 15px;
+    font-family: 'Kanit', sans-serif;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s ease;
+}
+
+.btn:hover {
+    transform: scale(1.03);
+}
+
+
+.login-page {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.logo-placeholder img {
+    width: 100%;
+    height: auto;
+    display: block;
+    /* เพิ่มเข้ามาเพื่อแก้ปัญหาระยะห่างที่อาจเกิดขึ้น */
+}
+.logo-container .logo-placeholder {
+    width: 150px;
+    /* กำหนดความกว้างเป็น 150px */
+}
+
+.logo-container h1 {
+    font-size: 3rem;
+    margin: 10px 0 40px 0;
+}
+
+.login-form {
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-form label {
+    text-align: left;
+    margin-bottom: 5px;
+}
+
+.login-form input {
+    margin-bottom: 20px;
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1rem;
+}
+
+.btn-login {
+    background-color: #000;
+    color: white;
+    margin-top: 20px;
+}
+
+.login-page footer {
+    padding: 20px 0;
+}
+
+
+
+.setup-page {
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+ 
+}
+
+.setup-header {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin: 0;
+    padding: 20px 0;
+}
+
+.device-info {
+    background-color: white;
+    color: black;
+    padding: 15px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 350px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.language-selector {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+    max-width: 350px;
+}
+
+.select-group {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.select-group label {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.select-group select {
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    font-size: 1rem;
+    background-color: white;
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    width: 100%;
+    max-width: 350px;
+}
+
+.btn-category {
+    background-color: #F0F0F0;
+    color: #333;
+    padding: 25px 10px;
+    font-size: 1.3rem;
+    border-radius: 15px;
+    font-weight: 500;
+}
+
+.btn-start {
+    background-color: #39FF14;
+    /* สีเขียวสด */
+    color: black;
+    width: 100%;
+    max-width: 350px;
+    font-size: 1.5rem;
+    padding: 18px;
+    margin-top: 10px;
+    border-radius: 15px;
+}
+
+
+.chat-page {
+    padding: 0;
+}
+
+.chat-header {
+    background-color: #9400FF;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.chat-header h3 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.chat-window {
+    background-color: #fff;
+    flex-grow: 1;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    color: black;
+    overflow-y: auto;
+}
+
+.chat-date {
+    text-align: center;
+    color: #888;
+    margin: 15px 0;
+    font-size: 0.9rem;
+}
+
+.message {
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+}
+
+.message .sender {
+    font-weight: bold;
+}
+
+.chat-footer {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    background-color: #00A9FF;
+}
+
+.btn-icon {
+    background-color: #E0E0E0;
+    color: black;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    font-size: 2rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.btn-close {
+    background-color: #FF3B30;
+    color: white;
+}
+
+@media (min-width: 768px) {
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        height: 100vh;
+    }
+
+    .setup-page .device-info,
+    .setup-page .language-selector {
+        max-width: 600px;
+    }
+
+    .setup-page .category-grid {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        max-width: 800px;
+    }
+
+    .setup-page .btn-start {
+        max-width: 800px;
+    }
+
+    .chat-page {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+    }
+
+    .chat-window {
+        max-width: 800px;
+        margin: 0 auto;
+        width: 100%;
+    }
+}
